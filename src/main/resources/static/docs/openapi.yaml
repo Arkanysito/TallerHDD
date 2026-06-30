@@ -1,0 +1,186 @@
+openapi: 3.0.3
+info:
+  title: SansaWeigh API
+  description: Microservicio para gestionar estaciones de pesaje de paquetes
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Servidor de desarrollo local
+paths:
+  /api/weighings:
+    post:
+      summary: Crear un nuevo registro de pesaje
+      description: Registra el pesaje de un paquete, realiza la clasificacion en Sansas y valida restricciones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWeighingRequest'
+      responses:
+        '201':
+          description: Registro creado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingResponse'
+        '400':
+          description: Violacion de regla de negocio o datos invalidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      summary: Obtener todos los registros de pesaje
+      description: Devuelve una lista de todos los pesajes, opcionalmente filtrados por rango de fecha y hora.
+      parameters:
+        - name: start
+          in: query
+          description: Fecha y hora de inicio (formato ISO, ej. 2026-06-29T00:00:00)
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: end
+          in: query
+          description: Fecha y hora de fin (formato ISO, ej. 2026-06-29T23:59:59)
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Lista de registros
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeighingResponse'
+  /api/weighings/{id}:
+    get:
+      summary: Obtener un registro de pesaje por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Registro encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingResponse'
+        '404':
+          description: Registro no encontrado
+  /api/weighings/{id}/state:
+    put:
+      summary: Actualizar el estado de un registro de pesaje (Transicion de estado)
+      description: Realiza una transicion en la maquina de estados (INGRESADO -> PESADO -> APROBADO/RECHAZADO -> DESPACHADO).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWeighingStateRequest'
+      responses:
+        '200':
+          description: Estado actualizado exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingResponse'
+        '400':
+          description: Transicion invalida o violacion de restricciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    CreateWeighingRequest:
+      type: object
+      required:
+        - packageId
+        - scaleId
+        - weightKg
+      properties:
+        packageId:
+          type: string
+          example: PKG-9988
+        scaleId:
+          type: string
+          example: '102'
+        weightKg:
+          type: number
+          format: double
+          example: 66.85
+    UpdateWeighingStateRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [INGRESADO, PESADO, APROBADO, RECHAZADO, DESPACHADO]
+          example: PESADO
+    WeighingResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 649dba4c235b2e35a09c2a61
+        packageId:
+          type: string
+          example: PKG-9988
+        scaleId:
+          type: string
+          example: '102'
+        weightSansas:
+          type: number
+          format: double
+          example: 50.0
+        weightKg:
+          type: number
+          format: double
+          example: 66.85
+        weightCategory:
+          type: string
+          enum: [LIVIANO, MEDIANO, PESADO]
+          example: MEDIANO
+        status:
+          type: string
+          enum: [INGRESADO, PESADO, APROBADO, RECHAZADO, DESPACHADO]
+          example: INGRESADO
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-06-29T20:00:00
+        updatedAt:
+          type: string
+          format: date-time
+          example: 2026-06-29T20:00:00
+        stateHistory:
+          type: object
+          additionalProperties:
+            type: string
+            format: date-time
+          example:
+            INGRESADO: '2026-06-29T20:00:00'
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Business Rule Violation
+        message:
+          type: string
+          example: No se permite pesar ni procesar paquetes calificados como Pesados en horario nocturno.
