@@ -1,0 +1,7 @@
+- [Inicio](README.md)
+- [Arquitectura](README.md#2-arquitectura-del-sistema)
+- [Reglas de Negocio](README.md#3-especificaciones-y-reglas-de-negocio)
+- [Ciclo de Vida de Pesaje](README.md#4-ciclo-de-vida-y-transicion-de-estados)
+- [Resiliencia y Fallback](README.md#5-integracion-resiliente-y-fallback-redis)
+- [Configuracion](README.md#6-configuracion-del-entorno-y-ejecucion)
+- [API / Swagger](README.md#7-api-y-swagger-ui)
